@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Silenced : The Exhibition</title>
+  <link rel="icon" type="image/png" href="./assets/images/favicon.png" />
+
+  <!-- Universal Google Fonts usable across all browsers & GitHub Pages -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles/main.css" />
+
+  <!-- Import map for Three.js ES module resolution inside three-iphone.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- GSAP + ScrollTrigger & Anime.js -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js" defer></script>
+
+  <!-- Classic defer scripts so 2D UI, eye cursor, audio, and redactions work everywhere -->
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/three-iphone.js" defer></script>
+  <script src="./js/main.js" defer></script>
+</head>
+<body>
+  <!-- Subtle Global SVG Paper Grain -->
+  <svg class="grain-overlay" aria-hidden="true">
+    <filter id="paper-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#paper-grain)" />
+  </svg>
+
+  <!-- VRTL WRLD-Inspired Staggered Pixel-Grid Transition Wipe -->
+  <div id="pixel-wipe" class="pixel-wipe" aria-hidden="true"></div>
+
+  <!-- Custom Peeking Eye Cursor (offset below-right of hotspot so hovered words stay readable) -->
+  <div id="eye-cursor" class="eye-cursor" aria-hidden="true">
+    <span class="cursor-hotspot"></span>
+    <div class="eye-cursor-bundle">
+      <div class="eye-cursor-visual">
+        <img id="eye-cursor-img" src="./assets/images/cursor-eye.png" alt="" />
+      </div>
+      <span class="cursor-tag" id="cursor-tag">[PEEK]</span>
+    </div>
+  </div>
+
+  <!-- Fixed 1px Perimeter Exhibition HUD -->
+  <header class="hud-top">
+    <div class="hud-cell hud-brand">
+      <span class="status-dot"></span>
+      <span class="mono-label">UN_SDG_16.10 // WE ARE BEING SILENCED</span>
+    </div>
+    <nav class="hud-cell hud-nav" aria-label="Exhibit navigation">
+      <button class="nav-jump is-active" data-target="#entry" data-cursor="[JUMP 00]">00 ENTRY</button>
+      <button class="nav-jump" data-target="#exhibit-article" data-cursor="[JUMP 01]">01 ARTICLE</button>
+      <button class="nav-jump" data-target="#exhibit-suppression" data-cursor="[JUMP 02]">02 DIGITAL</button>
+      <button class="nav-jump" data-target="#exhibit-frequencies" data-cursor="[JUMP 03]">03 MOUTHS</button>
+      <button class="nav-jump" data-target="#exhibit-archive" data-cursor="[JUMP 04]">04 SDG 16</button>
+    </nav>
+    <div class="hud-cell hud-controls">
+      <span class="mono-label hud-metric">REDACTED: <strong id="hud-redact-pct">100%</strong></span>
+      <button id="audio-toggle" class="hud-btn accent-btn is-active" data-cursor="[MUTE/UNMUTE]">[AUDIO: ON]</button>
+      <button id="sdg-brief-btn" class="hud-btn" data-cursor="[OPEN BRIEF]">[SDG 16.10]</button>
+    </div>
+  </header>
+
+  <footer class="hud-bottom">
+    <div class="hud-cell">
+      <span class="mono-label" id="hud-coords">X:0000 Y:0000</span>
+    </div>
+    <div class="hud-cell hud-progress-wrap">
+      <span class="mono-label" id="hud-active-exhibit">EXH_00 // ENTRY_STATEMENT</span>
+      <div class="progress-track">
+        <div class="progress-fill" id="hud-scroll-bar"></div>
+      </div>
+    </div>
+    <div class="hud-cell hud-right-meta">
+      <span class="mono-label">UN_SDG_GOAL_16 // ARTEFACT_V02</span>
+    </div>
+  </footer>
+
+  <!-- SDG 16.10 Context Modal -->
+  <aside id="sdg-modal" class="sdg-modal" aria-hidden="true">
+    <div class="sdg-modal-inner">
+      <div class="sdg-modal-head">
+        <span class="mono-label accent-text">UN SUSTAINABLE DEVELOPMENT GOAL 16 // TARGET 16.10</span>
+        <button id="sdg-modal-close" class="hud-btn" data-cursor="[CLOSE]">[CLOSE X]</button>
+      </div>
+      <div class="sdg-modal-body">
+        <h2>ENSURE PUBLIC ACCESS TO INFORMATION &amp; PROTECT FUNDAMENTAL FREEDOMS.</h2>
+        <div class="sdg-grid-facts">
+          <div class="sdg-fact-cell">
+            <span class="mono-label muted">TARGET 16.10 // GLOBAL GOALS</span>
+            <p class="fact-num">16.10</p>
+            <p class="fact-desc">Ensure public access to information and protect fundamental freedoms, in accordance with national legislation and international agreements.</p>
+          </div>
+          <div class="sdg-fact-cell">
+            <span class="mono-label muted">INDICATOR 16.10.1 // ARTICLE 19</span>
+            <p class="fact-num">SAFETY</p>
+            <p class="fact-desc">Tracks protection of journalists, media workers, and human rights defenders against violence, detention, and legal intimidation.</p>
+          </div>
+          <div class="sdg-fact-cell">
+            <span class="mono-label muted">INDICATOR 16.10.2 // ARTICLE 19</span>
+            <p class="fact-num">ACCESS</p>
+            <p class="fact-desc">Measures adoption and implementation of constitutional, statutory, and policy guarantees for public access to information.</p>
+          </div>
+        </div>
+        <div class="sdg-sources-row">
+          <a class="hud-btn sdg-source-link" href="https://www.article19.org/resources/un-sustainable-development-goals-and-an-urgent-call-for-freedom-of-expression/" target="_blank" rel="noopener noreferrer" data-cursor="[OPEN SOURCE]">
+            [ ARTICLE 19 // SDG 16.10 BRIEFING &nearr; ]
+          </a>
+          <a class="hud-btn sdg-source-link" href="https://globalgoals.org/goals/16-peace-justice-and-strong-institutions/" target="_blank" rel="noopener noreferrer" data-cursor="[OPEN SOURCE]">
+            [ GLOBAL GOALS // GOAL 16 &nearr; ]
+          </a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN ONE-PAGE EXHIBITION -->
+  <main class="exhibition-shell">
+
+    <!-- =========================================================
+         ACT 00: ENTRY / OPENING QUOTE STATEMENT
+         ========================================================= -->
+    <section id="entry" class="act act-entry" data-exhibit="EXH_00 // ENTRY_STATEMENT">
+      <div class="bg-texture-layer" style="background-image: url('./assets/images/stylistic-bg.jpg');"></div>
+
+      <div class="entry-grid">
+        <div class="entry-top-strip">
+          <span class="mono-label">UN SDG GOAL 16 // TARGET 16.10</span>
+          <span class="mono-label">SUBJECT: CENSORSHIP &amp; ACCESS TO INFORMATION</span>
+          <span class="mono-label accent-text">[STATUS: SIGNAL_SUPPRESSED]</span>
+        </div>
+
+        <div class="entry-hero-stage">
+          <canvas id="hero-wave-canvas" class="hero-wave-canvas" aria-hidden="true"></canvas>
+
+          <div class="entry-headline-wrap">
+            <span class="mono-label reg-mark">+</span>
+            <blockquote class="entry-quote">
+              <h1 class="display-title">
+                “WHEN TRUTH IS REPLACED BY <span class="accent-highlight">SILENCE,</span> THE SILENCE IS A <span class="ink-highlight">LIE.</span>”
+              </h1>
+              <cite class="quote-author mono-label">— YEVGENY YEVTUSHENKO</cite>
+            </blockquote>
+            <div class="entry-sub-row">
+              <p class="terse-lead">
+                AN INTERACTIVE DIGITAL ARTEFACT EXAMINING PRINT REDACTION, ALGORITHMIC CENSORSHIP, AND SILENCED PUBLIC SPEECH UNDER UN SDG GOAL 16.
+              </p>
+              <button class="action-btn" id="enter-exhibit-btn" data-cursor="[ENTER]">
+                [ BEGIN INSPECTION &darr; ]
+              </button>
+            </div>
+          </div>
+
+          <!-- PopMouth Stickers (Pure Anime.js shake + GSAP scroll image fade — NO redaction bars on images) -->
+          <div class="sticker-field">
+            <div class="pop-sticker" data-cursor="[SPEAK]">
+              <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-01.png" alt="Pop art halftone mouth 01" />
+              <span class="sticker-meta mono-label">FIG.M01</span>
+            </div>
+            <div class="pop-sticker" data-cursor="[SPEAK]">
+              <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-03.png" alt="Pop art halftone mouth 03" />
+              <span class="sticker-meta mono-label">FIG.M03</span>
+            </div>
+            <div class="pop-sticker" data-cursor="[SPEAK]">
+              <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-04.png" alt="Pop art halftone mouth 04" />
+              <span class="sticker-meta mono-label">FIG.M04</span>
+            </div>
+            <div class="pop-sticker" data-cursor="[SPEAK]">
+              <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-05.png" alt="Pop art halftone mouth 05" />
+              <span class="sticker-meta mono-label">FIG.M05</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="entry-bottom-strip">
+          <div class="strip-cell"><span class="mono-label">01 // REDACTED_ARTICLE</span></div>
+          <div class="strip-cell"><span class="mono-label">02 // DIGITAL_SUPPRESSION_IPHONE</span></div>
+          <div class="strip-cell"><span class="mono-label">03 // SILENCED_MOUTHS_ARRAY</span></div>
+          <div class="strip-cell"><span class="mono-label">04 // SDG_16.10_BRIEF</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 01: THE REDACTED NEWS ARTICLE (RESETTABLE HOVER + CLICK)
+         ========================================================= -->
+    <section id="exhibit-article" class="act act-article" data-exhibit="EXH_01 // REDACTED_ARTICLE">
+      <div class="section-header-bar">
+        <div class="sh-cell"><span class="mono-label accent-text">EXHIBIT_01</span></div>
+        <div class="sh-cell"><h2>THE REDACTED DISPATCH — HOVER TO PEEK, CLICK TO TOGGLE BAR</h2></div>
+        <div class="sh-cell sh-controls article-toolbar">
+          <span class="mono-label">UNREDACTED: <strong id="declassified-count">00 / 26</strong></span>
+          <button id="unredact-all-btn" class="hud-btn accent-btn" data-cursor="[REVEAL ALL]">
+            [ VIEW WHOLE UNREDACTED ]
+          </button>
+          <button id="reset-redact-btn" class="hud-btn" data-cursor="[RESET BARS]">
+            [ RESET REDACTION ]
+          </button>
+        </div>
+      </div>
+
+      <!-- 01A: Broadsheet Article with Resettable Word-Level Blackout Bars -->
+      <div id="mode-broadsheet" class="broadsheet-container">
+        <div class="broadsheet-masthead">
+          <div class="masthead-meta">
+            <span class="mono-label">VOL. XVI — NO. 10</span>
+            <span class="mono-label">UN SDG 16.10 // PUBLIC ACCESS TO INFORMATION</span>
+            <span class="mono-label">ARCHIVE_EDITION</span>
+          </div>
+          <h3 class="broadsheet-title">THE PUBLIC RECORD</h3>
+          <div class="masthead-rule">
+            <span class="mono-label">
+              HOVER TO PEEK UNDER ANY BLACK BAR — CLICK TO REMOVE OR RE-ADD IT — OR VIEW WHOLE DOCUMENT UNREDACTED
+            </span>
+          </div>
+        </div>
+
+        <article class="broadsheet-article">
+          <header class="article-lead-head">
+            <h4 class="article-headline">
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">INDEPENDENT</span>
+              JOURNALISTS FACE ESCALATING
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">BLACKOUTS</span>
+              AS STATES RESTRICT PUBLIC ACCESS TO
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">TRUTH</span>
+            </h4>
+            <p class="article-byline mono-label">
+              BY ARCHIVE DESK // FILED UNDER UN SDG GOAL 16: PEACE, JUSTICE &amp; STRONG INSTITUTIONS
+            </p>
+          </header>
+
+          <div class="broadsheet-columns">
+            <p>
+              Across multiple regions, the right to seek, receive, and impart information—protected under
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">Article 19</span>
+              and measured directly by
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">UN SDG Target 16.10</span>—is
+              increasingly replaced by pre-publication
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">prior restraint</span>,
+              emergency decrees, and silent digital throttling.
+            </p>
+            <p>
+              When investigative outlets attempt to publish findings on
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">public corruption</span>,
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">environmental violations</span>,
+              or
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">civilian detention</span>,
+              entire paragraphs are removed prior to print. What reaches the newsstand is often an
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">evacuated shell</span>
+              of the original reporting.
+            </p>
+            <p>
+              Digital platforms have accelerated this erasure. Rather than burning paper copies, authorities now deploy
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">network shutdowns</span>,
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">keyword blacklists</span>,
+              and opaque
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">shadowbanning</span>
+              systems that make dissenting voices
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">statistically invisible</span>
+              without leaving a visible mark.
+            </p>
+            <p>
+              Press freedom monitors warn that
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">self-censorship</span>
+              is the most durable consequence of intimidation. When reporters are prosecuted under
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">vague national security</span>
+              statutes, critical stories about
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">public health</span>,
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">judicial accountability</span>,
+              and
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">electoral integrity</span>
+              never reach the typesetting desk at all.
+            </p>
+            <p>
+              "A democracy cannot verify its own institutions in the dark," notes the
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">transparency coalition</span>.
+              Protecting
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">whistleblowers</span>,
+              repealing criminal
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">defamation laws</span>,
+              and enforcing statutory
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">freedom of information</span>
+              requests remain the foundational benchmarks of Target 16.10.
+            </p>
+            <p>
+              Until those protections are enforced, every
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">redacted line</span>
+              serves as evidence not of security, but of
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">silenced testimony</span>.
+              Hover across the archive—or click each bar to remove or restore what was
+              <span class="redact-word" data-cursor="[PEEK / CLICK]">deleted</span>.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 02: ALGORITHMIC SUPPRESSION & CREATIVE 3D IPHONE
+         (Replaces the Eyes section & removes the 3D newspapers;
+         no camera framing box, no camera drag controls)
+         ========================================================= -->
+    <section id="exhibit-suppression" class="act act-suppression" data-exhibit="EXH_02 // DIGITAL_SUPPRESSION">
+      <div class="section-header-bar">
+        <div class="sh-cell"><span class="mono-label accent-text">EXHIBIT_02</span></div>
+        <div class="sh-cell"><h2>ALGORITHMIC FEED &amp; KEYWORD BLACKLISTING</h2></div>
+        <div class="sh-cell sh-controls">
+          <label class="mono-label range-label" for="feed-suppress-range">
+            THROTTLE: <span id="feed-suppress-val">45%</span>
+            <input type="range" id="feed-suppress-range" min="0" max="100" value="45" data-cursor="[SCRUB THROTTLE]" />
+          </label>
+          <button id="trigger-shadowban-btn" class="hud-btn accent-btn" data-cursor="[SHADOWBAN]">
+            [ TRIGGER SHADOWBAN ]
+          </button>
+        </div>
+      </div>
+
+      <div class="suppression-split">
+        <!-- Left: Frameless, Scroll- & Parallax-Driven 3D iPhone over Pixel Mosaic -->
+        <div class="iphone-creative-stage" id="iphone-creative-stage">
+          <canvas id="feed-mosaic-canvas" class="feed-mosaic-canvas" aria-hidden="true"></canvas>
+          <canvas id="canvas-iphone" class="canvas-iphone-frameless"></canvas>
+          <div class="iphone-floating-meta">
+            <span class="mono-label accent-text" id="feed-reach-label">ORGANIC REACH: 55% // FILTER ACTIVE</span>
+          </div>
+        </div>
+
+        <!-- Right: Interactive Keyword Blacklist Terminal -->
+        <div class="suppression-terminal-col">
+          <div class="terminal-block">
+            <div class="specimen-head">
+              <span class="mono-label accent-text">LIVE_MODERATION_FILTER // TEST CENSORSHIP</span>
+              <span class="mono-label muted" id="flagged-count-label">FLAGGED: 03 / 05</span>
+            </div>
+
+            <div class="keyword-input-row">
+              <label for="keyword-filter-input" class="mono-label">BLACKLIST_WORD:</label>
+              <input
+                type="text"
+                id="keyword-filter-input"
+                class="keyword-input"
+                value="protest, truth, leak"
+                placeholder="Type words (comma separated)..."
+                data-cursor="[TYPE KEYWORDS]"
+              />
+              <button id="clear-keywords-btn" class="hud-btn" data-cursor="[CLEAR FILTER]">[CLEAR]</button>
+            </div>
+
+            <ul class="feed-dispatch-list" id="feed-dispatch-list">
+              <li class="feed-item" data-text="INVESTIGATIVE REPORT: LEAK EXPOSES MUNICIPAL WATER CONTAMINATION">
+                <span class="mono-label item-id">POST_01</span>
+                <span class="item-body">INVESTIGATIVE REPORT: LEAK EXPOSES MUNICIPAL WATER CONTAMINATION</span>
+                <span class="mono-label item-status">[VISIBLE]</span>
+              </li>
+              <li class="feed-item" data-text="CITIZEN JOURNALISTS DOCUMENT PEACEFUL PROTEST IN CAPITAL SQUARE">
+                <span class="mono-label item-id">POST_02</span>
+                <span class="item-body">CITIZEN JOURNALISTS DOCUMENT PEACEFUL PROTEST IN CAPITAL SQUARE</span>
+                <span class="mono-label item-status">[VISIBLE]</span>
+              </li>
+              <li class="feed-item" data-text="UN SDG 16.10 MONITORS WARN PUBLIC TRUTH MUST REMAIN ACCESSIBLE">
+                <span class="mono-label item-id">POST_03</span>
+                <span class="item-body">UN SDG 16.10 MONITORS WARN PUBLIC TRUTH MUST REMAIN ACCESSIBLE</span>
+                <span class="mono-label item-status">[VISIBLE]</span>
+              </li>
+              <li class="feed-item" data-text="LOCAL ELECTION OBSERVERS FILE TRANSPARENCY AUDIT BRIEF">
+                <span class="mono-label item-id">POST_04</span>
+                <span class="item-body">LOCAL ELECTION OBSERVERS FILE TRANSPARENCY AUDIT BRIEF</span>
+                <span class="mono-label item-status">[VISIBLE]</span>
+              </li>
+              <li class="feed-item" data-text="COMMUNITY RADIO BROADCASTS RESTORED AFTER EMERGENCY DECREE">
+                <span class="mono-label item-id">POST_05</span>
+                <span class="item-body">COMMUNITY RADIO BROADCASTS RESTORED AFTER EMERGENCY DECREE</span>
+                <span class="mono-label item-status">[VISIBLE]</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 03: SILENCED FREQUENCIES — SEPARATE POPMOUTH SECTION
+         (Kept in its own 5x2 grid; animation only, NOT redactable)
+         ========================================================= -->
+    <section id="exhibit-frequencies" class="act act-freq" data-exhibit="EXH_03 // OBJECTS_&_FREQUENCIES">
+      <div class="section-header-bar">
+        <div class="sh-cell"><span class="mono-label accent-text">EXHIBIT_03</span></div>
+        <div class="sh-cell"><h2>SILENCED FREQUENCIES — VOCAL ARRAY</h2></div>
+        <div class="sh-cell sh-controls">
+          <label class="mono-label range-label" for="freq-clip-range">
+            CLIPPING: <span id="freq-clip-val">25%</span>
+            <input type="range" id="freq-clip-range" min="0" max="100" value="25" data-cursor="[CLIP WAVE]" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Real-Time Clipped Waveform Canvas -->
+      <div class="freq-wave-strip" data-cursor="[WAVEFORM]">
+        <canvas id="freq-canvas"></canvas>
+        <div class="freq-wave-meta">
+          <span class="mono-label">VOICE_BAND: 220HZ — 880HZ</span>
+          <span class="mono-label accent-text" id="freq-db-readout">SIGNAL: -12.0 dB // MODULATED</span>
+        </div>
+      </div>
+
+      <!-- 10 Individual PopMouth Stickers (Borders stay permanently solid; only <img> animates) -->
+      <div class="mouth-specimen-grid" id="mouth-specimen-grid">
+        <div class="mouth-cell" data-freq="220" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-01.png" alt="Pop art mouth 01" />
+          <span class="cell-idx mono-label">220 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="277" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-02.png" alt="Pop art mouth 02" />
+          <span class="cell-idx mono-label">277 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="330" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-03.png" alt="Pop art mouth 03" />
+          <span class="cell-idx mono-label">330 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="392" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-04.png" alt="Pop art mouth 04" />
+          <span class="cell-idx mono-label">392 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="440" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-05.png" alt="Pop art mouth 05" />
+          <span class="cell-idx mono-label">440 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="494" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-06.png" alt="Pop art mouth 06" />
+          <span class="cell-idx mono-label">494 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="554" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-07.png" alt="Pop art mouth 07" />
+          <span class="cell-idx mono-label">554 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="659" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-08.png" alt="Pop art mouth 08" />
+          <span class="cell-idx mono-label">659 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="740" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-09.png" alt="Pop art mouth 09" />
+          <span class="cell-idx mono-label">740 HZ</span>
+        </div>
+        <div class="mouth-cell" data-freq="880" data-cursor="[HOVER SLICE / CLICK TONE]">
+          <img class="scroll-img mouth-shake" src="./assets/images/mouths/mouth-10.png" alt="Pop art mouth 10" />
+          <span class="cell-idx mono-label">880 HZ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT 04: CLOSING UN SDG 16.10 ARCHIVE & EXHIBITION CONTROLS
+         ========================================================= -->
+    <section id="exhibit-archive" class="act act-archive" data-exhibit="EXH_04 // SDG_16.10_ARCHIVE">
+      <div class="closing-manifesto-grid">
+        <div class="closing-cell">
+          <span class="mono-label accent-text">UN SDG GOAL 16 // TARGET 16.10</span>
+          <h3>PUBLIC ACCESS TO INFORMATION IS A FUNDAMENTAL FREEDOM.</h3>
+          <p class="mono-label muted closing-sub">
+            AMELIE NICHOLLS // CREATIVE AND PHYSICAL COMPUTING
+          </p>
+        </div>
+        <div class="closing-cell closing-actions">
+          <button id="master-unredact-btn" class="action-btn" data-cursor="[REVEAL ALL]">
+            [ UNREDACT ALL DISPATCHES ]
+          </button>
+          <button id="master-reset-btn" class="hud-btn" data-cursor="[RESET ALL]">
+            [ RESET EXHIBITION ]
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
